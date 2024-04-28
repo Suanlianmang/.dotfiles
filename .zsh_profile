@@ -1,0 +1,36 @@
+
+
+
+export PATH="$HOME/bin/.local:$PATH"
+
+py-env(){
+	source ./env/bin/activate
+}
+
+dj-run(){
+	source ./env/bin/activate
+	python manage.py runserver
+}
+
+dj-mg(){
+	source ./env/bin/activate
+	python manage.py makemigrations
+	python manage.py migrate
+}
+
+
+alias gd-w="cd ~/Public/Waltr/"
+alias gd-p="cd ~/Desktop/Project/"
+alias aws_profile="export AWS_PROFILE=ZeSession"
+alias v="nvim"
+
+
+bindkey -s ^f "vim-open\n"
+bindkey -s ^d "tmux-zesession\n"
+
+export FZF_DEFAULT_OPTS="--preview 'if [[ -d {} ]]; then tree {}; else cat {}; fi'"
+
+
+
+command -v nvim >/dev/null && alias vim="nvim" vimdiff="nvim -d" # use neovim for vim if prsent
+
