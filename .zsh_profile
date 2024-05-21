@@ -24,6 +24,8 @@ alias gd-w="cd ~/Public/Waltr/"
 alias gd-p="cd ~/Desktop/Project/"
 alias aws_profile="export AWS_PROFILE=ZeSession"
 alias v="nvim"
+alias vb="nvim ~/books.md"
+alias vn="nvim ~/notes.md"
 
 
 bindkey -s ^f "vim-open\n"
