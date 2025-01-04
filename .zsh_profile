@@ -1,6 +1,5 @@
 
 
-
 export PATH="$HOME/bin/.local:$PATH"
 export PATH="$HOME/go/bin:$PATH"
 
@@ -32,6 +31,7 @@ bindkey -s ^f "vim-open\n"
 bindkey -s ^d "tmux-zesession\n"
 
 export FZF_DEFAULT_OPTS="--preview 'if [[ -d {} ]]; then tree {}; else cat {}; fi'"
+export XDG_CONFIG_HOME="$HOME/.config"
 
 
 
