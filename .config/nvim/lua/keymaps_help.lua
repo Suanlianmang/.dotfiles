@@ -53,12 +53,12 @@ local keymaps = {
     { key = "<leader>dv",  desc = "Open file explorer (netrw)" },
     { key = "<leader>f",   desc = "Format buffer" },
     { key = "<leader>md",  desc = "Toggle markdown preview" },
-    { key = "<leader>?",   desc = "Show this help" },
+    { key = "<leader>.",   desc = "Show this help" },
 }
 
 local function show()
     local lines = {}
-    local width = 50
+    local width = 70
 
     table.insert(lines, string.rep("─", width))
     table.insert(lines, string.format("  %-18s %s", "Key", "Description"))
@@ -103,4 +103,4 @@ local function show()
     vim.keymap.set("n", "<Esc>", "<cmd>close<cr>", { buffer = buf, silent = true })
 end
 
-vim.keymap.set("n", "<leader>?", show, { desc = "Show keymap help" })
+vim.keymap.set("n", "<leader>.", show, { desc = "Show keymap help" })
