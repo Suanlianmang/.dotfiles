@@ -49,6 +49,9 @@ done
 
 stow . --target="$HOME" --restow
 
+# ── tmux plugins ──────────────────────────────────────────────────────────────
+echo "==> tmux plugins"
+"$HOME/.tmux/plugins/tpm/bin/install_plugins"
+
 echo ""
 echo "Done. Open a new shell or run: source ~/.zshrc"
-echo "Then install tmux plugins with: tmux + prefix + I"
