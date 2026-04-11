@@ -24,8 +24,7 @@ alias aws_profile="export AWS_PROFILE=ZeSession"
 alias v="nvim"
 alias bt="btop"
 alias sp="ncspot"
-alias vb="nvim ~/books.md"
-alias vn="nvim ~/notes.md"
+alias f="focus"
 
 
 bindkey -s ^f "vim-open\n"
