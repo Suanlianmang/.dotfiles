@@ -1,0 +1,13 @@
+# Plugin / package lock files — machine-specific, let tools resolve fresh
+.config/nvim/lazy-lock.json
+.config/nvim/plugin/
+.config/nvim/.luarc.json
+
+# OS
+.DS_Store
+**/.DS_Store
+
+# Secrets / local overrides
+*.local
+.env
+.env.*
