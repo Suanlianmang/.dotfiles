@@ -27,7 +27,8 @@ alias vn="nvim ~/notes.md"
 
 
 bindkey -s ^f "vim-open\n"
-bindkey -s ^d "tmux-zesession\n"
+bindkey -s ^d "tmux-open\n"
+bindkey -s ^t "tmux-list\n"
 
 export FZF_DEFAULT_OPTS="--preview 'if [[ -d {} ]]; then tree {}; else cat {}; fi'"
 export XDG_CONFIG_HOME="$HOME/.config"
