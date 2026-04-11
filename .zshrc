@@ -13,7 +13,7 @@ source $ZSH/oh-my-zsh.sh
 
 source ~/.zsh_profile
 
-export PATH=/opt/homebrew/bin:$HOME/bin:$HOME/Flutter/bin:$HOME/.pub-cache/bin:$PATH
+export PATH=/opt/homebrew/bin:$HOME/bin:$PATH
 export EDITOR=nvim
 
 autoload -U +X bashcompinit && bashcompinit
