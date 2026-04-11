@@ -81,12 +81,15 @@ return {
             if ls.choice_active() then ls.change_choice(1) end
         end, {silent = true})
 
-        vim.keymap.set("n", "K", vim.lsp.buf.hover,  {})
-        vim.keymap.set("n", "gd", vim.lsp.buf.definition, {})
-        vim.keymap.set("n", "<leader>ca", vim.lsp.buf.code_action, {})
-        -- Go to the next diagnostic
-        vim.api.nvim_set_keymap('n', ']d', '<cmd>lua vim.diagnostic.goto_next()<CR>', { noremap = true, silent = true })
-        -- Go to the previous diagnostic
-        vim.api.nvim_set_keymap('n', '[d', '<cmd>lua vim.diagnostic.goto_prev()<CR>', { noremap = true, silent = true })
+        vim.keymap.set("n", "gr",          vim.lsp.buf.references, {})
+        vim.keymap.set("n", "K",           vim.lsp.buf.hover, {})
+        vim.keymap.set("n", "gd",          vim.lsp.buf.definition, {})
+        vim.keymap.set("n", "gt",          vim.lsp.buf.type_definition, {})
+        vim.keymap.set("n", "<leader>ca",  vim.lsp.buf.code_action, {})
+        vim.keymap.set("n", "<leader>rn",  vim.lsp.buf.rename, {})
+        vim.keymap.set("n", "<leader>d",   vim.diagnostic.open_float, {})
+        vim.keymap.set("n", "]d",          vim.diagnostic.goto_next, {})
+        vim.keymap.set("n", "[d",          vim.diagnostic.goto_prev, {})
+        vim.keymap.set("i", "<C-k>",       vim.lsp.buf.signature_help, {})
     end
 }
