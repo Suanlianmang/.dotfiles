@@ -1,0 +1,15 @@
+theme = "catppuccin-mocha"
+
+[keybindings]
+"Space" = "playpause"
+"f" = "next"
+"b" = "previous"
+"+" = "volumeup"
+"-" = "volumedown"
+"r" = "repeat"
+"z" = "shuffle"
+"s" = "save"
+"q" = "quit"
+"/" = "focus search"
+"." = "seek +5000"
+"," = "seek -5000"
