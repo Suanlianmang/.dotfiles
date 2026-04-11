@@ -73,6 +73,7 @@ local keymaps = {
     { key = "<leader>f",   desc = "Format buffer" },
     { key = "<leader>md",  desc = "Toggle markdown preview" },
     { key = "<leader>.",   desc = "Show this help" },
+    { key = "<leader>,",   desc = "Vim built-in reference" },
 }
 
 local function show()
