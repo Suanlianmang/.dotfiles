@@ -1,0 +1,22 @@
+#!/bin/sh
+# deck - monitoring and ambient session
+SESSION="deck"
+
+if tmux has-session -t "${SESSION}" 2>/dev/null; then
+    tmux attach-session -t "${SESSION}"
+    exit 0
+fi
+
+tmux new-session  -d -s "${SESSION}" -n "focus"
+tmux send-keys    -t "${SESSION}:focus"   "focus"   Enter
+
+tmux new-window   -t "${SESSION}" -n "monitor"
+tmux send-keys    -t "${SESSION}:monitor" "btop"    Enter
+
+tmux new-window   -t "${SESSION}" -n "spotify"
+tmux send-keys    -t "${SESSION}:spotify" "sp"      Enter
+
+tmux new-window   -t "${SESSION}" -n "shell"
+
+tmux select-window  -t "${SESSION}:focus"
+tmux attach-session -t "${SESSION}"
