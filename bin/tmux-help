@@ -12,7 +12,7 @@ cat <<'EOF'
 │ prefix $             │ Rename session                       │
 │ prefix d             │ Detach from session                  │
 │ tmux-open  (C-d)     │ Fuzzy find/create session by dir     │
-│ tmux-list  (C-t)     │ List and switch live sessions        │
+│ tmux-list  (C-s)     │ List and switch live sessions        │
 ├──────────────────────┼──────────────────────────────────────┤
 │ WINDOWS              │                                      │
 │ C-n                  │ New window                           │
