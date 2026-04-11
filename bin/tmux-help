@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+
+cat <<'EOF'
+┌─────────────────────────────────────────────────────────────┐
+│                      TMUX REFERENCE                         │
+│                   prefix = C-Space                          │
+├──────────────────────┬──────────────────────────────────────┤
+│ Key                  │ Action                               │
+├──────────────────────┼──────────────────────────────────────┤
+│ SESSIONS             │                                      │
+│ prefix s             │ Session chooser                      │
+│ prefix $             │ Rename session                       │
+│ prefix d             │ Detach from session                  │
+│ tmux-zesession       │ Fuzzy find/create session (C-d)      │
+├──────────────────────┼──────────────────────────────────────┤
+│ WINDOWS              │                                      │
+│ C-n                  │ New window                           │
+│ C-x                  │ Kill window                          │
+│ S-Left / S-Right     │ Previous / next window               │
+│ prefix ,             │ Rename window                        │
+│ prefix w             │ Window chooser                       │
+├──────────────────────┼──────────────────────────────────────┤
+│ SPLITS               │                                      │
+│ prefix |             │ Split vertical                       │
+│ prefix -             │ Split horizontal                     │
+│ prefix x             │ Kill pane                            │
+│ prefix z             │ Zoom pane (toggle fullscreen)        │
+│ prefix {  /  }       │ Swap pane left / right               │
+├──────────────────────┼──────────────────────────────────────┤
+│ PANE NAVIGATION      │                                      │
+│ prefix h/j/k/l       │ Move between panes                   │
+│ C-h/j/k/l            │ Move between panes + nvim splits     │
+│ prefix H/J/K/L       │ Resize pane (repeatable)             │
+├──────────────────────┼──────────────────────────────────────┤
+│ COPY MODE            │                                      │
+│ prefix [             │ Enter copy mode                      │
+│ v                    │ Start selection                      │
+│ C-v                  │ Toggle block selection               │
+│ y                    │ Yank to clipboard and exit           │
+│ q / Esc              │ Exit copy mode                       │
+│ / or ?               │ Search forward / backward            │
+├──────────────────────┼──────────────────────────────────────┤
+│ MISC                 │                                      │
+│ prefix r             │ Reload config                        │
+│ prefix t             │ Show clock                           │
+│ prefix ?             │ List all keybindings                 │
+└──────────────────────┴──────────────────────────────────────┘
+EOF
