@@ -1,0 +1,493 @@
+#!/usr/bin/env python3
+"""focus - lightweight TUI task manager"""
+import curses
+import os
+import sqlite3
+from datetime import datetime
+from pathlib import Path
+
+os.environ.setdefault("ESCDELAY", "25")
+
+DB_PATH = Path.home() / ".local/share/focus/focus.db"
+
+I_ACTIVE  = "\uf06d"   #
+I_BACKLOG = "\uf252"   #
+I_DONE    = "\uf00c"   #
+
+HELP = [
+    ("I",          "insert below cursor"),
+    ("j/k  ↓/↑",  "move cursor down / up"),
+    ("J / K",      "reorder task down / up"),
+    ("dd",         "cut task"),
+    ("p / P",      "paste below / above"),
+    ("D",          "mark done / delete from done"),
+    ("Tab",        "switch section"),
+    ("z",          "toggle done section"),
+    ("?",          "toggle this help"),
+    ("Esc",        "cancel input / back to view"),
+    ("q",          "quit"),
+]
+
+
+def init_db(conn):
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS tasks (
+            id INTEGER PRIMARY KEY,
+            title TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'active',
+            position REAL NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL,
+            completed_at TEXT
+        )
+    """)
+    conn.commit()
+
+
+class FocusApp:
+    SECTIONS = ["active", "backlog", "done"]
+
+    def __init__(self, stdscr, conn):
+        self.stdscr = stdscr
+        self.conn = conn
+        self.sec = 0
+        self.cursors = [0, 0, 0]
+        self.clipboard = None
+        self.message = ""
+        self.input_buffer = ""
+        self.insert_below = True
+        self.dd_pending = False
+        self.show_done = False
+        self.show_help = False
+        self.mode = "view"   # "view" | "nav" | "insert"
+
+        # In-memory cache — DB is only hit on writes + initial load
+        self._cache = {}
+        self._load_cache()
+
+        curses.curs_set(0)
+        curses.start_color()
+        curses.use_default_colors()
+        curses.init_pair(1, curses.COLOR_GREEN,  -1)
+        curses.init_pair(2, curses.COLOR_YELLOW, -1)
+        curses.init_pair(3, curses.COLOR_BLACK,  curses.COLOR_WHITE)
+        curses.init_pair(4, curses.COLOR_RED,    -1)
+        curses.init_pair(5, curses.COLOR_CYAN,   -1)
+        curses.init_pair(6, curses.COLOR_WHITE,  -1)
+        curses.init_pair(7, curses.COLOR_GREEN,  -1)
+
+    # ── Cache ─────────────────────────────────────────────────────────────────
+
+    def _load_cache(self):
+        for status in self.SECTIONS:
+            self._cache[status] = self.conn.execute(
+                "SELECT id, title, completed_at, position FROM tasks WHERE status=? ORDER BY position",
+                (status,)
+            ).fetchall()
+
+    def _invalidate(self, status):
+        self._cache[status] = self.conn.execute(
+            "SELECT id, title, completed_at, position FROM tasks WHERE status=? ORDER BY position",
+            (status,)
+        ).fetchall()
+
+    def fetch(self, status):
+        return self._cache[status]
+
+    def fetch_counts(self):
+        return (
+            len(self._cache["active"]),
+            len(self._cache["backlog"]),
+            len(self._cache["done"]),
+        )
+
+    # ── DB writes (each invalidates relevant cache section) ───────────────────
+
+    def insert_task(self, title, status, at_position, completed_at=None):
+        self.conn.execute(
+            "UPDATE tasks SET position = position + 1 WHERE status=? AND position >= ?",
+            (status, at_position)
+        )
+        self.conn.execute(
+            "INSERT INTO tasks (title, status, position, created_at, completed_at) VALUES (?,?,?,?,?)",
+            (title, status, at_position, datetime.now().isoformat(), completed_at)
+        )
+        self.conn.commit()
+        self._invalidate(status)
+
+    def remove_task(self, task_id):
+        row = self.conn.execute(
+            "SELECT status, title, completed_at, position FROM tasks WHERE id=?",
+            (task_id,)
+        ).fetchone()
+        status, title, completed_at, pos = row
+        self.conn.execute("DELETE FROM tasks WHERE id=?", (task_id,))
+        self.conn.execute(
+            "UPDATE tasks SET position = position - 1 WHERE status=? AND position > ?",
+            (status, pos)
+        )
+        self.conn.commit()
+        self._invalidate(status)
+        return title, completed_at
+
+    def swap_positions(self, id_a, pos_a, id_b, pos_b, status):
+        self.conn.execute("UPDATE tasks SET position=? WHERE id=?", (pos_b, id_a))
+        self.conn.execute("UPDATE tasks SET position=? WHERE id=?", (pos_a, id_b))
+        self.conn.commit()
+        self._invalidate(status)
+
+    def next_pos(self, status):
+        tasks = self._cache[status]
+        return (tasks[-1][3] + 1.0) if tasks else 1.0
+
+    # ── Helpers ───────────────────────────────────────────────────────────────
+
+    def clamp(self, sec_idx):
+        n = len(self._cache[self.SECTIONS[sec_idx]])
+        self.cursors[sec_idx] = max(0, min(self.cursors[sec_idx], n - 1)) if n else 0
+
+    def current_tasks(self):
+        return self._cache[self.SECTIONS[self.sec]]
+
+    def current_cursor(self):
+        return self.cursors[self.sec]
+
+    def visible_sections(self):
+        return [0, 1, 2] if self.show_done else [0, 1]
+
+    def _to_view(self):
+        self.mode = "view"
+        self.cursors[self.sec] = 0
+
+    # ── Input loop ────────────────────────────────────────────────────────────
+
+    def run(self):
+        while True:
+            self.draw()
+            key = self.stdscr.getch()
+            if not self.handle_key(key):
+                break
+
+    def handle_key(self, key):
+        if self.mode == "insert":
+            return self.handle_input(key)
+
+        ch = chr(key) if 0 < key < 256 else ''
+
+        if self.dd_pending:
+            self.dd_pending = False
+            if key == 27:
+                self._to_view()
+            elif ch == 'd':
+                self.action_cut()
+            return True
+
+        if ch == 'q':
+            return False
+        elif ch == 'z':
+            self.show_done = not self.show_done
+            if not self.show_done and self.sec == 2:
+                self.sec = 0
+        elif ch == '?':
+            self.show_help = not self.show_help
+        elif key == 9:  # Tab
+            vis = self.visible_sections()
+            idx = vis.index(self.sec) if self.sec in vis else 0
+            self.sec = vis[(idx + 1) % len(vis)]
+        elif key == 27:
+            self._to_view()
+        elif ch == 'j' or key == curses.KEY_DOWN:
+            if self.mode == "nav":
+                self.move_cursor(1)
+            else:
+                self.mode = "nav"
+        elif ch == 'k' or key == curses.KEY_UP:
+            if self.mode == "nav":
+                self.move_cursor(-1)
+            else:
+                self.mode = "nav"
+        elif self.mode == "nav":
+            if ch == 'J':
+                self.reorder(1)
+            elif ch == 'K':
+                self.reorder(-1)
+            elif ch == 'd':
+                self.dd_pending = True
+            elif ch == 'p':
+                self.action_paste(below=True)
+            elif ch == 'P':
+                self.action_paste(below=False)
+            elif ch == 'D':
+                if self.SECTIONS[self.sec] == 'done':
+                    self.action_delete()
+                else:
+                    self.action_done()
+            elif ch == 'I' and self.SECTIONS[self.sec] != 'done':
+                self.mode = "insert"
+                self.start_input()
+
+        return True
+
+    def handle_input(self, key):
+        if key == 27:
+            self._to_view()
+            self.input_buffer = ""
+        elif key in (curses.KEY_BACKSPACE, 127, 8):
+            self.input_buffer = self.input_buffer[:-1]
+        elif key == ord('\n'):
+            if self.input_buffer.strip():
+                self.submit_input()
+            self.mode = "view"
+            self.input_buffer = ""
+        elif 32 <= key < 256:
+            self.input_buffer += chr(key)
+        return True
+
+    def submit_input(self):
+        status = self.SECTIONS[self.sec]
+        title = self.input_buffer.strip()
+        tasks = self._cache[status]
+        c = self.cursors[self.sec]
+
+        if not tasks:
+            pos = 1.0
+        elif self.insert_below:
+            pos = tasks[c][3] + 1.0
+        else:
+            pos = tasks[c][3]
+
+        self.insert_task(title, status, pos)
+        if self.insert_below:
+            self.cursors[self.sec] = c + 1
+        self.clamp(self.sec)
+
+    def start_input(self, below=True):
+        self.input_buffer = ""
+        self.insert_below = below
+
+    # ── Actions ───────────────────────────────────────────────────────────────
+
+    def move_cursor(self, direction):
+        tasks = self.current_tasks()
+        if not tasks:
+            return
+        c = self.cursors[self.sec]
+        self.cursors[self.sec] = max(0, min(len(tasks) - 1, c + direction))
+
+    def reorder(self, direction):
+        tasks = self.current_tasks()
+        c = self.current_cursor()
+        if not tasks or not (0 <= c < len(tasks)):
+            return
+        nb = c + direction
+        if not (0 <= nb < len(tasks)):
+            return
+        self.swap_positions(
+            tasks[c][0], tasks[c][3],
+            tasks[nb][0], tasks[nb][3],
+            self.SECTIONS[self.sec]
+        )
+        self.cursors[self.sec] = nb
+
+    def action_cut(self):
+        tasks = self.current_tasks()
+        c = self.current_cursor()
+        if not tasks or not (0 <= c < len(tasks)):
+            return
+        title, completed_at = self.remove_task(tasks[c][0])
+        self.clipboard = (title, completed_at)
+        self.message = f"cut: {title[:50]}"
+        self.clamp(self.sec)
+
+    def action_paste(self, below=True):
+        if not self.clipboard:
+            self.message = "nothing in clipboard"
+            return
+        title, orig_completed_at = self.clipboard
+        status = self.SECTIONS[self.sec]
+        tasks = self._cache[status]
+        c = self.current_cursor()
+
+        if not tasks:
+            pos = 1.0
+        elif below:
+            pos = tasks[c][3] + 1.0
+        else:
+            pos = tasks[c][3]
+
+        completed_at = orig_completed_at if status == 'done' else None
+        if status == 'done' and not completed_at:
+            completed_at = datetime.now().isoformat()
+
+        self.insert_task(title, status, pos, completed_at)
+        self.clipboard = None
+        self.message = f"pasted: {title[:50]}"
+        if below and tasks:
+            self.cursors[self.sec] = c + 1
+        self.clamp(self.sec)
+
+    def action_delete(self):
+        tasks = self.current_tasks()
+        c = self.current_cursor()
+        if not tasks or not (0 <= c < len(tasks)):
+            return
+        title, _ = self.remove_task(tasks[c][0])
+        self.message = f"deleted: {title[:50]}"
+        self.clamp(self.sec)
+
+    def action_done(self):
+        tasks = self.current_tasks()
+        c = self.current_cursor()
+        if not tasks or not (0 <= c < len(tasks)):
+            return
+        title, _ = self.remove_task(tasks[c][0])
+        pos = self.next_pos('done')
+        self.insert_task(title, 'done', pos, datetime.now().isoformat())
+        self.message = f"done: {title[:50]}"
+        self.clamp(self.sec)
+
+    # ── Drawing ───────────────────────────────────────────────────────────────
+
+    def safe_addstr(self, y, x, text, attr=0):
+        h, w = self.stdscr.getmaxyx()
+        if y >= h or x >= w:
+            return
+        text = text[:w - x - 1]
+        try:
+            self.stdscr.addstr(y, x, text, attr)
+        except curses.error:
+            pass
+
+    def draw(self):
+        self.stdscr.erase()
+        h, w = self.stdscr.getmaxyx()
+        self.draw_main(h, w)
+        if self.show_help:
+            self.draw_help(h, w)
+        try:
+            self.stdscr.refresh()
+        except curses.error:
+            pass
+
+    def draw_main(self, h, w):
+        usable = h - 4
+        vis = self.visible_sections()
+
+        if len(vis) == 3:
+            third = usable // 3
+            heights = [third, third, usable - 2 * third]
+        else:
+            half = usable // 2
+            heights = [half, usable - half]
+
+        # Top bar — all from cache, zero DB
+        n_active, n_backlog, n_done = self.fetch_counts()
+        counts = f"{I_ACTIVE} {n_active}   {I_BACKLOG} {n_backlog}   {I_DONE} {n_done}"
+        mode_lbl = {"view": "VIEW", "nav": "NAV", "insert": "INSERT"}[self.mode]
+
+        self.safe_addstr(0, 2, "focus", curses.color_pair(5) | curses.A_BOLD)
+        self.safe_addstr(0, w // 2 - len(mode_lbl) // 2, mode_lbl, curses.color_pair(6) | curses.A_DIM)
+        self.safe_addstr(0, w - len(counts) - 3, counts, curses.color_pair(5))
+        self.safe_addstr(1, 0, "─" * (w - 1), curses.A_DIM)
+
+        y = 2
+        for i, sec_idx in enumerate(vis):
+            y = self.draw_section(y, heights[i], sec_idx, w)
+
+        if self.mode == "insert":
+            self.safe_addstr(h - 2, 0, f"  {I_ACTIVE} INSERT".ljust(w - 1), curses.color_pair(7) | curses.A_BOLD)
+        else:
+            clip = f"   [{self.clipboard[0][:30]}]" if self.clipboard else ""
+            msg  = self.message
+            self.message = ""
+            self.safe_addstr(h - 2, 0, ("  " + msg + clip).ljust(w - 1), curses.color_pair(5))
+
+        self.safe_addstr(h - 1, 0, "  ? help   q quit"[:w - 1], curses.A_DIM)
+
+    def draw_section(self, y_start, height, sec_idx, w):
+        status = self.SECTIONS[sec_idx]
+        tasks = self._cache[status]     # cache read — no DB
+        cursor = self.cursors[sec_idx]
+        is_cur = sec_idx == self.sec
+        in_input = self.mode == "insert" and is_cur
+
+        if status == "active":
+            hdr_attr = curses.color_pair(1) | curses.A_BOLD
+            icon = I_ACTIVE
+        elif status == "backlog":
+            hdr_attr = curses.color_pair(2) | curses.A_BOLD
+            icon = I_BACKLOG
+        else:
+            hdr_attr = curses.color_pair(4) | curses.A_BOLD
+            icon = I_DONE
+
+        arrow = "▶" if is_cur else " "
+        self.safe_addstr(y_start, 0, f" {arrow} {icon}  {status.upper()}".ljust(w - 1), hdr_attr)
+
+        y = y_start + 1
+        task_rows = (height - 1) - (1 if in_input else 0)
+        show_done = status == "done"
+
+        input_drawn = False
+        for j, (task_id, title, completed_at, _pos) in enumerate(tasks):
+            if j >= task_rows:
+                break
+
+            num = f"  {j+1}. "
+            if show_done and completed_at:
+                line = (num + f"{completed_at[:10]}  {title}")[:w - 1]
+            else:
+                line = (num + title)[:w - 1]
+
+            is_sel = is_cur and j == cursor and self.mode == "nav"
+            attr = curses.color_pair(3) | curses.A_BOLD if is_sel else curses.color_pair(6)
+            self.safe_addstr(y, 0, line.ljust(w - 1), attr)
+            y += 1
+
+            if in_input and j == cursor:
+                self.draw_input_row(y, w)
+                y += 1
+                input_drawn = True
+
+        if in_input and not input_drawn:
+            self.draw_input_row(y, w)
+
+        return y_start + height
+
+    def draw_input_row(self, y, w):
+        line = f"   > {self.input_buffer}|"
+        self.safe_addstr(y, 0, line[:w - 1].ljust(w - 1), curses.color_pair(7) | curses.A_BOLD)
+
+    def draw_help(self, h, w):
+        box_w = 44
+        box_h = len(HELP) + 4
+        x0 = max(0, (w - box_w) // 2)
+        y0 = max(0, (h - box_h) // 2)
+        attr = curses.color_pair(5)
+        inner = box_w - 2
+        title = " keybindings "
+        pad = inner - len(title)
+
+        try:
+            self.stdscr.addstr(y0,     x0, "┌" + "─" * inner + "┐", attr)
+            self.stdscr.addstr(y0 + 1, x0, "│" + title + " " * pad + "│", attr)
+            self.stdscr.addstr(y0 + 2, x0, "├" + "─" * inner + "┤", attr)
+            for i, (key, desc) in enumerate(HELP):
+                line = f"  {key:<12} {desc}"[:inner].ljust(inner)
+                self.stdscr.addstr(y0 + 3 + i, x0, "│" + line + "│", attr)
+            self.stdscr.addstr(y0 + 3 + len(HELP), x0, "└" + "─" * inner + "┘", attr)
+        except curses.error:
+            pass
+
+
+def main():
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(str(DB_PATH))
+    init_db(conn)
+    try:
+        curses.wrapper(lambda stdscr: FocusApp(stdscr, conn).run())
+    finally:
+        conn.close()
+
+
+if __name__ == "__main__":
+    main()
