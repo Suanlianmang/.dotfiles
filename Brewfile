@@ -20,6 +20,9 @@ brew "jq"
 brew "tldr"
 brew "delta"
 
+# Cloud
+brew "awscli"
+
 # System monitor
 brew "btop"
 
