@@ -7,6 +7,7 @@ local keymaps = {
     { key = "<leader>fh",  desc = "Search help tags" },
     { key = "<leader>fd",  desc = "Document symbols" },
     { key = "<leader>fw",  desc = "Workspace symbols" },
+    { key = "gf",          desc = "Go to file path under cursor (built-in)" },
 
     { section = "Harpoon" },
     { key = "<leader>a",   desc = "Pin file" },
@@ -18,7 +19,7 @@ local keymaps = {
     { key = "gt",          desc = "Go to type definition" },
     { key = "gr",          desc = "Find all references" },
     { key = "K",           desc = "Hover docs" },
-    { key = "<C-k>",       desc = "Signature help (insert)" },
+    { key = "<C-k>",       desc = "Signature help (insert mode)" },
     { key = "<leader>ca",  desc = "Code action" },
     { key = "<leader>rn",  desc = "Rename symbol" },
 
@@ -45,6 +46,24 @@ local keymaps = {
     { key = "<leader>+/-", desc = "Increment / decrement number" },
     { key = "J / K",       desc = "Move line down / up (visual)" },
     { key = "-",           desc = "Jump to end of line" },
+    { key = "<C-d> / <C-u>", desc = "Scroll half page down / up (cursor centered)" },
+    { key = "gcc",         desc = "Comment / uncomment line" },
+    { key = "gc",          desc = "Comment / uncomment selection (visual)" },
+
+    { section = "Search (built-in)" },
+    { key = "*",           desc = "Search word under cursor forward" },
+    { key = "#",           desc = "Search word under cursor backward" },
+    { key = "n / N",       desc = "Next / prev search match" },
+
+    { section = "Macros (built-in)" },
+    { key = "q{letter}",   desc = "Start recording macro into register" },
+    { key = "q",           desc = "Stop recording" },
+    { key = "@{letter}",   desc = "Replay macro" },
+    { key = "@@",          desc = "Replay last macro" },
+
+    { section = "Jump (built-in)" },
+    { key = "<C-o> / <C-i>", desc = "Jump back / forward in jump history" },
+    { key = "gi",          desc = "Go to last insert position" },
 
     { section = "Git" },
     { key = "<leader>G",   desc = "Open Fugitive (git)" },
@@ -61,7 +80,7 @@ local function show()
     local width = 70
 
     table.insert(lines, string.rep("─", width))
-    table.insert(lines, string.format("  %-18s %s", "Key", "Description"))
+    table.insert(lines, string.format("  %-22s %s", "Key", "Description"))
     table.insert(lines, string.rep("─", width))
 
     for _, item in ipairs(keymaps) do
@@ -70,7 +89,7 @@ local function show()
             table.insert(lines, "  " .. item.section)
             table.insert(lines, "  " .. string.rep("·", width - 2))
         else
-            table.insert(lines, string.format("  %-18s %s", item.key, item.desc))
+            table.insert(lines, string.format("  %-22s %s", item.key, item.desc))
         end
     end
 
