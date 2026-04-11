@@ -3,10 +3,10 @@ theme = Catppuccin Mocha
 font-family = JetBrainsMono Nerd Font
 font-size = 13
 
-background-opacity = 0.85
-background-blur-radius = 20
 background-image = ~/.config/ghostty/the_bg.jpg
-background-image-opacity = 0.15
+background-image-opacity = 0.10
+background-image-fit = cover
+background-image-position = center
 
 clipboard-read = allow
 clipboard-write = allow
@@ -17,7 +17,7 @@ cursor-style = block
 cursor-style-blink = false
 
 macos-titlebar-style = transparent
-macos-non-native-fullscreen = true
+macos-non-native-fullscreen = false
 
 working-directory = home
 window-inherit-working-directory = false
