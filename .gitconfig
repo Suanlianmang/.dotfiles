@@ -22,6 +22,15 @@
 
 [core]
     editor = nvim
+    pager = delta
+
+[delta]
+    navigate = true
+    side-by-side = true
+    line-numbers = true
+
+[interactive]
+    diffFilter = delta --color-only
 
 [merge]
     tool = vimdiff
