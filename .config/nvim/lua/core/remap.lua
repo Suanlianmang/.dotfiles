@@ -30,8 +30,6 @@ vim.keymap.set("n", "<leader><Right>", ":TmuxNavigateRight<CR>")
 
 vim.keymap.set("n", "<leader>ss", [[:%s/\<<C-r><C-w>\>/<C-r><C-w>/gI<Left><Left><Left>]])
 
-vim.keymap.set("n", "<leader>sm", ":MaximizerToggle<CR>")
-vim.keymap.set("n", "<leader>e", ":NvimTreeToggle<CR>")
 
 
 vim.keymap.set("n", "-", "$")
