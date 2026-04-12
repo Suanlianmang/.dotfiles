@@ -27,6 +27,7 @@ WORKTREE  (bare repo only — run from inside worktree or bare root)
 MISC
   focus                 Lightweight TUI task manager (SQLite backed)
   term-help             Terminal command reference (fzf, rg, fd, gh, jq...)
+  ghost-fix [server]    Copy Ghostty terminfo to remote servers (fixes unknown terminal). Run once per server.
   bin-help              This reference
 
 EOF

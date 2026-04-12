@@ -1,0 +1,32 @@
+#!/usr/bin/env zsh
+# Copies Ghostty terminfo to remote servers so xterm-ghostty is recognised.
+# Run once per server, or re-run after adding new VMs.
+
+set -e
+
+declare -A SERVERS=(
+)
+
+if [[ -n "$1" ]]; then
+  # Single target
+  if [[ -z "${SERVERS[$1]}" ]]; then
+    echo "Unknown server: $1" >&2
+    echo "Available: ${!SERVERS[*]}" >&2
+    exit 1
+  fi
+  targets=("$1")
+else
+  # All servers
+  targets=("${!SERVERS[@]}")
+fi
+
+for name in "${targets[@]}"; do
+  ssh_args="${SERVERS[$name]}"
+  echo -n "[$name] copying terminfo... "
+  # shellcheck disable=SC2086
+  if infocmp -x | ssh ${=ssh_args} -- tic -x - 2>/dev/null; then
+    echo "ok"
+  else
+    echo "failed (server may be down)"
+  fi
+done
