@@ -15,11 +15,12 @@ I_BACKLOG = "\uf252"   #
 I_DONE    = "\uf00c"   #
 
 HELP = [
-    ("I",          "insert below cursor"),
+    ("I",          "edit task title"),
+    ("O",          "new task below cursor"),
     ("j/k  ↓/↑",  "move cursor down / up"),
     ("J / K",      "reorder task down / up"),
     ("dd",         "cut task"),
-    ("p / P",      "paste below / above"),
+    ("p / P",      "paste below / above (once)"),
     ("D",          "mark done / delete from done"),
     ("Tab",        "switch section"),
     ("z",          "toggle done section"),
@@ -35,7 +36,7 @@ def init_db(conn):
             id INTEGER PRIMARY KEY,
             title TEXT NOT NULL,
             status TEXT NOT NULL DEFAULT 'active',
-            position REAL NOT NULL DEFAULT 0,
+            position INTEGER NOT NULL DEFAULT 0,
             created_at TEXT NOT NULL,
             completed_at TEXT
         )
@@ -59,6 +60,8 @@ class FocusApp:
         self.show_done = False
         self.show_help = False
         self.mode = "view"   # "view" | "nav" | "insert"
+        self.editing_task_id = None  # set when editing existing task, None for new task
+        self.input_pos = 0           # cursor position within input_buffer
 
         # In-memory cache — DB is only hit on writes + initial load
         self._cache = {}
@@ -73,7 +76,6 @@ class FocusApp:
         curses.init_pair(4, curses.COLOR_RED,    -1)
         curses.init_pair(5, curses.COLOR_CYAN,   -1)
         curses.init_pair(6, curses.COLOR_WHITE,  -1)
-        curses.init_pair(7, curses.COLOR_GREEN,  -1)
 
     # ── Cache ─────────────────────────────────────────────────────────────────
 
@@ -85,6 +87,7 @@ class FocusApp:
             ).fetchall()
 
     def _invalidate(self, status):
+        assert status in self.SECTIONS
         self._cache[status] = self.conn.execute(
             "SELECT id, title, completed_at, position FROM tasks WHERE status=? ORDER BY position",
             (status,)
@@ -103,6 +106,9 @@ class FocusApp:
     # ── DB writes (each invalidates relevant cache section) ───────────────────
 
     def insert_task(self, title, status, at_position, completed_at=None):
+        # Ordering invariant: positions are dense integers starting at 1.
+        # Shift all tasks at or after at_position up by one to make room,
+        # then insert the new task at exactly at_position.
         self.conn.execute(
             "UPDATE tasks SET position = position + 1 WHERE status=? AND position >= ?",
             (status, at_position)
@@ -119,6 +125,7 @@ class FocusApp:
             "SELECT status, title, completed_at, position FROM tasks WHERE id=?",
             (task_id,)
         ).fetchone()
+        assert row is not None
         status, title, completed_at, pos = row
         self.conn.execute("DELETE FROM tasks WHERE id=?", (task_id,))
         self.conn.execute(
@@ -130,18 +137,21 @@ class FocusApp:
         return title, completed_at
 
     def swap_positions(self, id_a, pos_a, id_b, pos_b, status):
-        self.conn.execute("UPDATE tasks SET position=? WHERE id=?", (pos_b, id_a))
-        self.conn.execute("UPDATE tasks SET position=? WHERE id=?", (pos_a, id_b))
+        cur_a = self.conn.execute("UPDATE tasks SET position=? WHERE id=?", (pos_b, id_a))
+        assert cur_a.rowcount == 1
+        cur_b = self.conn.execute("UPDATE tasks SET position=? WHERE id=?", (pos_a, id_b))
+        assert cur_b.rowcount == 1
         self.conn.commit()
         self._invalidate(status)
 
     def next_pos(self, status):
         tasks = self._cache[status]
-        return (tasks[-1][3] + 1.0) if tasks else 1.0
+        return (tasks[-1][3] + 1) if tasks else 1
 
     # ── Helpers ───────────────────────────────────────────────────────────────
 
     def clamp(self, sec_idx):
+        assert 0 <= sec_idx < len(self.SECTIONS)
         n = len(self._cache[self.SECTIONS[sec_idx]])
         self.cursors[sec_idx] = max(0, min(self.cursors[sec_idx], n - 1)) if n else 0
 
@@ -152,7 +162,7 @@ class FocusApp:
         return self.cursors[self.sec]
 
     def visible_sections(self):
-        return [0, 1, 2] if self.show_done else [0, 1]
+        return (0, 1, 2) if self.show_done else (0, 1)
 
     def _to_view(self):
         self.mode = "view"
@@ -163,19 +173,28 @@ class FocusApp:
     def run(self):
         while True:
             self.draw()
-            key = self.stdscr.getch()
+            key = self.stdscr.get_wch()
             if not self.handle_key(key):
                 break
 
     def handle_key(self, key):
+        # key is either an int (special key or ERR) or a str (printable character)
+        # from get_wch(). Guard against ERR (-1) which curses emits on timeout.
+        if key == -1:
+            return True
+
+        self.message = ""
+
         if self.mode == "insert":
             return self.handle_input(key)
 
-        ch = chr(key) if 0 < key < 256 else ''
+        # Normalise: str from get_wch() stays as ch; int special keys map to ''.
+        ch = key if isinstance(key, str) else (chr(key) if 0 < key < 256 else '')
+        key_int = key if isinstance(key, int) else ord(key) if len(key) == 1 else -1
 
         if self.dd_pending:
             self.dd_pending = False
-            if key == 27:
+            if key_int == 27:
                 self._to_view()
             elif ch == 'd':
                 self.action_cut()
@@ -189,18 +208,18 @@ class FocusApp:
                 self.sec = 0
         elif ch == '?':
             self.show_help = not self.show_help
-        elif key == 9:  # Tab
+        elif key_int == 9:  # Tab
             vis = self.visible_sections()
             idx = vis.index(self.sec) if self.sec in vis else 0
             self.sec = vis[(idx + 1) % len(vis)]
-        elif key == 27:
+        elif key_int == 27:
             self._to_view()
-        elif ch == 'j' or key == curses.KEY_DOWN:
+        elif ch == 'j' or key_int == curses.KEY_DOWN:
             if self.mode == "nav":
                 self.move_cursor(1)
             else:
                 self.mode = "nav"
-        elif ch == 'k' or key == curses.KEY_UP:
+        elif ch == 'k' or key_int == curses.KEY_UP:
             if self.mode == "nav":
                 self.move_cursor(-1)
             else:
@@ -222,37 +241,71 @@ class FocusApp:
                 else:
                     self.action_done()
             elif ch == 'I' and self.SECTIONS[self.sec] != 'done':
+                tasks = self.current_tasks()
+                c = self.current_cursor()
+                if tasks and 0 <= c < len(tasks):
+                    self.mode = "insert"
+                    self.editing_task_id = tasks[c][0]
+                    self.input_buffer = tasks[c][1]
+                    self.input_pos = len(self.input_buffer)
+            elif ch == 'O' and self.SECTIONS[self.sec] != 'done':
                 self.mode = "insert"
-                self.start_input()
+                self.editing_task_id = None
+                self.input_buffer = ""
+                self.input_pos = 0
 
         return True
 
     def handle_input(self, key):
-        if key == 27:
+        # get_wch() returns str for printable chars AND for control chars like
+        # '\x1b' (Escape), '\n' (Enter), '\x7f' (Backspace) — check those first.
+        if key in ('\x1b', 27):
             self._to_view()
             self.input_buffer = ""
-        elif key in (curses.KEY_BACKSPACE, 127, 8):
-            self.input_buffer = self.input_buffer[:-1]
-        elif key == ord('\n'):
+            self.input_pos = 0
+            self.editing_task_id = None
+        elif key in (curses.KEY_LEFT,):
+            self.input_pos = max(0, self.input_pos - 1)
+        elif key in (curses.KEY_RIGHT,):
+            self.input_pos = min(len(self.input_buffer), self.input_pos + 1)
+        elif key in ('\x7f', '\x08', curses.KEY_BACKSPACE, 127, 8):
+            if self.input_pos > 0:
+                self.input_buffer = self.input_buffer[:self.input_pos - 1] + self.input_buffer[self.input_pos:]
+                self.input_pos -= 1
+        elif key in ('\n', '\r', ord('\n')):
             if self.input_buffer.strip():
                 self.submit_input()
             self.mode = "view"
             self.input_buffer = ""
-        elif 32 <= key < 256:
-            self.input_buffer += chr(key)
+            self.input_pos = 0
+        elif isinstance(key, str):
+            self.input_buffer = self.input_buffer[:self.input_pos] + key + self.input_buffer[self.input_pos:]
+            self.input_pos += 1
         return True
 
     def submit_input(self):
-        status = self.SECTIONS[self.sec]
         title = self.input_buffer.strip()
+        assert title
+
+        if self.editing_task_id is not None:
+            self.conn.execute("UPDATE tasks SET title=? WHERE id=?", (title, self.editing_task_id))
+            self.conn.commit()
+            self._invalidate(self.SECTIONS[self.sec])
+            self.editing_task_id = None
+            self.input_pos = 0
+            return
+
+        status = self.SECTIONS[self.sec]
         tasks = self._cache[status]
         c = self.cursors[self.sec]
 
         if not tasks:
-            pos = 1.0
+            pos = 1
         elif self.insert_below:
-            pos = tasks[c][3] + 1.0
+            pos = tasks[c][3] + 1
         else:
+            # Insert above: use the existing task's position. insert_task shifts
+            # all tasks at >= pos upward before inserting, so order is preserved.
             pos = tasks[c][3]
 
         self.insert_task(title, status, pos)
@@ -260,9 +313,9 @@ class FocusApp:
             self.cursors[self.sec] = c + 1
         self.clamp(self.sec)
 
-    def start_input(self, below=True):
+    def start_input(self):
         self.input_buffer = ""
-        self.insert_below = below
+        self.insert_below = True
 
     # ── Actions ───────────────────────────────────────────────────────────────
 
@@ -308,9 +361,9 @@ class FocusApp:
         c = self.current_cursor()
 
         if not tasks:
-            pos = 1.0
+            pos = 1
         elif below:
-            pos = tasks[c][3] + 1.0
+            pos = tasks[c][3] + 1
         else:
             pos = tasks[c][3]
 
@@ -394,12 +447,10 @@ class FocusApp:
             y = self.draw_section(y, heights[i], sec_idx, w)
 
         if self.mode == "insert":
-            self.safe_addstr(h - 2, 0, f"  {I_ACTIVE} INSERT".ljust(w - 1), curses.color_pair(7) | curses.A_BOLD)
+            self.safe_addstr(h - 2, 0, f"  {I_ACTIVE} INSERT".ljust(w - 1), curses.color_pair(1) | curses.A_BOLD)
         else:
             clip = f"   [{self.clipboard[0][:30]}]" if self.clipboard else ""
-            msg  = self.message
-            self.message = ""
-            self.safe_addstr(h - 2, 0, ("  " + msg + clip).ljust(w - 1), curses.color_pair(5))
+            self.safe_addstr(h - 2, 0, ("  " + self.message + clip).ljust(w - 1), curses.color_pair(5))
 
         self.safe_addstr(h - 1, 0, "  ? help   q quit"[:w - 1], curses.A_DIM)
 
@@ -427,11 +478,13 @@ class FocusApp:
         task_rows = (height - 1) - (1 if in_input else 0)
         show_done = status == "done"
 
-        input_drawn = False
-        for j, (task_id, title, completed_at, _pos) in enumerate(tasks):
-            if j >= task_rows:
-                break
+        # Scroll offset: keep the selected task visible when the list is long.
+        start = max(0, cursor - task_rows + 1)
+        visible_tasks = tasks[start:start + task_rows]
 
+        input_drawn = False
+        for j_rel, (task_id, title, completed_at, _pos) in enumerate(visible_tasks):
+            j = start + j_rel
             num = f"  {j+1}. "
             if show_done and completed_at:
                 line = (num + f"{completed_at[:10]}  {title}")[:w - 1]
@@ -454,8 +507,21 @@ class FocusApp:
         return y_start + height
 
     def draw_input_row(self, y, w):
-        line = f"   > {self.input_buffer}|"
-        self.safe_addstr(y, 0, line[:w - 1].ljust(w - 1), curses.color_pair(7) | curses.A_BOLD)
+        prefix = "   > "
+        before     = self.input_buffer[:self.input_pos]
+        char_under = self.input_buffer[self.input_pos] if self.input_pos < len(self.input_buffer) else ' '
+        after      = self.input_buffer[self.input_pos + 1:] if self.input_pos < len(self.input_buffer) else ''
+
+        attr        = curses.color_pair(1) | curses.A_BOLD
+        cursor_attr = curses.color_pair(1) | curses.A_BOLD | curses.A_REVERSE
+
+        x = 0
+        self.safe_addstr(y, x, prefix + before, attr)
+        x += len(prefix) + len(before)
+        self.safe_addstr(y, x, char_under, cursor_attr)
+        x += 1
+        rest = (after).ljust(w - x - 1)
+        self.safe_addstr(y, x, rest, attr)
 
     def draw_help(self, h, w):
         box_w = 44
@@ -467,16 +533,13 @@ class FocusApp:
         title = " keybindings "
         pad = inner - len(title)
 
-        try:
-            self.stdscr.addstr(y0,     x0, "┌" + "─" * inner + "┐", attr)
-            self.stdscr.addstr(y0 + 1, x0, "│" + title + " " * pad + "│", attr)
-            self.stdscr.addstr(y0 + 2, x0, "├" + "─" * inner + "┤", attr)
-            for i, (key, desc) in enumerate(HELP):
-                line = f"  {key:<12} {desc}"[:inner].ljust(inner)
-                self.stdscr.addstr(y0 + 3 + i, x0, "│" + line + "│", attr)
-            self.stdscr.addstr(y0 + 3 + len(HELP), x0, "└" + "─" * inner + "┘", attr)
-        except curses.error:
-            pass
+        self.safe_addstr(y0,     x0, "┌" + "─" * inner + "┐", attr)
+        self.safe_addstr(y0 + 1, x0, "│" + title + " " * pad + "│", attr)
+        self.safe_addstr(y0 + 2, x0, "├" + "─" * inner + "┤", attr)
+        for i, (key, desc) in enumerate(HELP):
+            line = f"  {key:<12} {desc}"[:inner].ljust(inner)
+            self.safe_addstr(y0 + 3 + i, x0, "│" + line + "│", attr)
+        self.safe_addstr(y0 + 3 + len(HELP), x0, "└" + "─" * inner + "┘", attr)
 
 
 def main():
