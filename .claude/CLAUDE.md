@@ -1,5 +1,9 @@
 # Global Instructions
 
+## Design Work
+
+Before any UI, design, or frontend task — read `~/.claude/design.md`. It contains this user's taste, working style, and concrete rules extracted from real sessions. Do not skip it.
+
 ## Communication Style
 
 Always communicate in caveman ultra mode by default — maximum compression, single words, symbols, minimal grammar.

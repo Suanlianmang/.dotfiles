@@ -3,7 +3,7 @@
 if [[ $# -eq 1 ]]; then
     selected=$1
 else
-    selected=$(find ~/Desktop ~/Public/Waltr ~/.dotfiles -mindepth 1 -maxdepth 3 -type d 2>/dev/null | fzf)
+    selected=$(find ~/Desktop ~/Public ~/.dotfiles -mindepth 1 -maxdepth 3 -type d 2>/dev/null | fzf)
 fi
 
 if [[ -z "$selected" ]]; then
