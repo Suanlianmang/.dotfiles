@@ -3,7 +3,7 @@
 if [[ $# -eq 1 ]]; then
     selected=$1
 else
-    selected=$(find ~/Desktop ~/Public ~/Public/Waltr -mindepth 1 -maxdepth 3 -type f | fzf)
+    selected=$(find ~/Desktop ~/Public ~/Public/Waltr -mindepth 1 -maxdepth 3 -type f 2>/dev/null | fzf)
 fi
 
 
@@ -11,4 +11,4 @@ if [[ -z $selected ]]; then
     exit 0
 fi
 
-nvim $selected
+nvim "$selected"

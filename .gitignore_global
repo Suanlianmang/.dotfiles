@@ -1,2 +1,36 @@
+# macOS
 .DS_Store
 **/.DS_Store
+.Spotlight-V100
+.Trashes
+.fseventsd
+.AppleDouble
+.LSOverride
+Icon\r
+
+# editors
+.idea/
+*.swp
+*.swo
+*~
+.vscode/
+*.code-workspace
+
+# env / secrets
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# build noise
+*.log
+*.pid
+node_modules/
+__pycache__/
+*.pyc
+.cache/
+dist/
+
+# Claude
+.claude/history.jsonl

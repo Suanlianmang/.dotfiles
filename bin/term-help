@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+
+cat <<'EOF'
+┌─────────────────────────────────────────────────────────────────┐
+│                     TERMINAL REFERENCE                          │
+└─────────────────────────────────────────────────────────────────┘
+
+FZF
+  ctrl+r                 fuzzy search shell history
+  ctrl+t                 fuzzy find file, paste path at cursor
+  alt+c                  fuzzy cd into subdirectory
+  **<tab>                trigger fzf completion  e.g: kill **<tab>
+  cat file | fzf         fuzzy filter any input
+
+RIPGREP (rg)
+  rg "pattern"           search file contents recursively
+  rg "pattern" -t py     limit to filetype
+  rg "pattern" -l        filenames only
+  rg "pattern" -C 3      3 lines context
+  rg "pattern" --hidden  include hidden files
+
+FD (better find)
+  fd name                find files by name
+  fd -e py               by extension
+  fd -t d name           directories only
+  fd --hidden name       include hidden
+
+BAT (better cat)
+  bat file               syntax highlighted cat
+  bat -n file            with line numbers
+  bat --diff file        highlight changes
+
+JQ
+  cat f.json | jq '.'            pretty print
+  cat f.json | jq '.key'         extract field
+  cat f.json | jq '.[]'          iterate array
+  cat f.json | jq '.[] | .name'  pluck field from array
+
+GH (GitHub CLI)
+  gh pr list             list open PRs
+  gh pr checkout 123     checkout PR branch
+  gh pr create           create PR (interactive)
+  gh issue list          list issues
+  gh run list            list CI runs
+  gh run watch           watch current CI run
+
+ZSH
+  ctrl+x ctrl+e          open current line in $EDITOR
+  alt+.                  insert last arg of previous cmd
+  !!                     repeat last command
+  !$                     last arg of last command
+  ^old^new               replace in last command and run
+  cmd | pbcopy           copy output to clipboard
+  pbpaste | cmd          paste clipboard into command
+
+MISC
+  tldr <cmd>             practical examples for any command
+  watch -n2 cmd          run cmd every 2s
+  column -t file         align columns for tabular output
+  sort -u                sort + deduplicate
+  uniq -c                count consecutive duplicates
+  comm -13 a b           lines only in b (both sorted)
+  diff <(cmd1) <(cmd2)   diff output of two commands
+  lsof -i :3000          what's using port 3000
+  history | grep cmd     search command history
+  dirs -v                show directory stack
+  pushd / popd           push/pop directory stack
+
+EOF

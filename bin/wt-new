@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+set -e
+
+# shellcheck source=_wt-lib
+source "$(dirname "$0")/_wt-lib"
+
+if [[ $# -ne 1 ]]; then
+    echo "Usage: wt-new <branch>" >&2
+    exit 1
+fi
+
+branch="$1"
+
+bare_root=$(find_bare_root) || true
+if [[ -z "$bare_root" ]]; then
+    echo "Error: not inside a bare git repo worktree" >&2
+    exit 1
+fi
+
+worktree_dir=$(echo "$branch" | tr '/' '-')
+worktree_path="$bare_root/$worktree_dir"
+
+if [[ -d "$worktree_path" ]]; then
+    echo "Error: path already exists: $worktree_path" >&2
+    exit 1
+fi
+
+# Create branch if it does not exist, then add worktree.
+if git -C "$bare_root" rev-parse --verify "$branch" >/dev/null 2>&1; then
+    git -C "$bare_root" worktree add "$worktree_path" "$branch"
+else
+    git -C "$bare_root" worktree add -b "$branch" "$worktree_path"
+fi
+
+echo "Created worktree: $worktree_path"
+
+tmux_attach "$worktree_path"

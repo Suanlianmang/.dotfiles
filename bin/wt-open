@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+set -e
+
+# shellcheck source=_wt-lib
+source "$(dirname "$0")/_wt-lib"
+
+bare_root=$(find_bare_root) || true
+if [[ -z "$bare_root" ]]; then
+    echo "Error: not inside a bare git repo worktree" >&2
+    exit 1
+fi
+
+current_dir=$(pwd)
+
+# Build fzf list: "* branch  |  path" for current, "  branch  |  path" for others.
+# Paths are delimited by " | " so spaces in paths are preserved.
+# git worktree list --porcelain emits blocks separated by blank lines.
+# Each block: worktree <path>, HEAD <sha>, branch refs/heads/<name> (or "detached").
+worktree_list=$(
+    git -C "$bare_root" worktree list --porcelain \
+    | awk -v current="$current_dir" '
+        /^worktree / { wt_path = substr($0, 10) }
+        /^branch /   { branch = substr($0, 8); sub("^refs/heads/", "", branch) }
+        /^HEAD /     { head_sha = substr($0, 6, 7) }
+        /^detached/  { branch = "(detached)" }
+        /^bare/      { is_bare = 1 }
+        /^$/         {
+            if (wt_path != "" && !is_bare) {
+                marker = (wt_path == current) ? "*" : " "
+                printf "%s %-20s  |  %s\n", marker, branch, wt_path
+            }
+            wt_path = ""; branch = ""; head_sha = ""; is_bare = 0
+        }
+        END {
+            if (wt_path != "" && !is_bare) {
+                marker = (wt_path == current) ? "*" : " "
+                printf "%s %-20s  |  %s\n", marker, branch, wt_path
+            }
+        }
+    '
+)
+
+if [[ -z "$worktree_list" ]]; then
+    echo "No worktrees found." >&2
+    exit 1
+fi
+
+selected_line=$(echo "$worktree_list" | fzf --ansi --prompt="worktree> ")
+
+if [[ -z "$selected_line" ]]; then
+    exit 0
+fi
+
+# Extract path: everything after the last " | " separator.
+selected=$(echo "$selected_line" | sed 's/.*|  //')
+
+tmux_attach "$selected"

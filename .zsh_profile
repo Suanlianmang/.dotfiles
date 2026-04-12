@@ -4,18 +4,22 @@ export PATH="$HOME/bin/.local:$PATH"
 export PATH="$HOME/go/bin:$PATH"
 
 py-env(){
-	source ./env/bin/activate
+	if [[ -d .venv ]]; then
+		source .venv/bin/activate
+	elif [[ -d env ]]; then
+		source env/bin/activate
+	else
+		echo "No .venv or env found"
+		return 1
+	fi
 }
 
 dj-run(){
-	source ./env/bin/activate
-	python manage.py runserver
+	py-env && python manage.py runserver
 }
 
 dj-mg(){
-	source ./env/bin/activate
-	python manage.py makemigrations
-	python manage.py migrate
+	py-env && python manage.py makemigrations && python manage.py migrate
 }
 
 

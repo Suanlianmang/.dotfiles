@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+set -e
+
+# shellcheck source=_wt-lib
+source "$(dirname "$0")/_wt-lib"
+
+bare_root=$(find_bare_root) || true
+if [[ -z "$bare_root" ]]; then
+    echo "Error: not inside a bare git repo worktree" >&2
+    exit 1
+fi
+
+current_dir=$(pwd)
+
+# Collect worktrees excluding the bare root itself.
+# Format: "branch  |  path" — " | " delimiter so spaces in paths are safe.
+worktree_list=$(
+    git -C "$bare_root" worktree list --porcelain \
+    | awk '
+        /^worktree / { wt_path = substr($0, 10) }
+        /^branch /   { branch = substr($0, 8); sub("^refs/heads/", "", branch) }
+        /^HEAD /     { head_sha = substr($0, 6, 7) }
+        /^detached/  { branch = "(detached)" }
+        /^bare/      { is_bare = 1 }
+        /^$/         {
+            if (wt_path != "" && !is_bare) {
+                printf "%-20s  |  %s\n", branch, wt_path
+            }
+            wt_path = ""; branch = ""; head_sha = ""; is_bare = 0
+        }
+        END {
+            if (wt_path != "" && !is_bare) {
+                printf "%-20s  |  %s\n", branch, wt_path
+            }
+        }
+    '
+)
+
+if [[ -z "$worktree_list" ]]; then
+    echo "No removable worktrees found." >&2
+    exit 1
+fi
+
+selected_line=$(echo "$worktree_list" | fzf --ansi --prompt="remove worktree> ")
+
+if [[ -z "$selected_line" ]]; then
+    exit 0
+fi
+
+# Extract path: everything after the last " | " separator.
+target_path=$(echo "$selected_line" | sed 's/.*|  //')
+
+if [[ "$target_path" == "$current_dir" ]]; then
+    echo "Error: cannot remove the worktree you are currently in" >&2
+    exit 1
+fi
+
+echo "Will remove worktree: $target_path"
+printf "Confirm? [y/N] "
+read -r answer
+
+if [[ "$answer" != "y" && "$answer" != "Y" ]]; then
+    echo "Aborted."
+    exit 0
+fi
+
+git -C "$bare_root" worktree remove "$target_path"
+git -C "$bare_root" worktree prune
+
+echo "Removed: $target_path"
+
+# Kill associated tmux session if it exists.
+session_name=$(basename "$target_path" | tr . _)
+if tmux has-session -t="$session_name" 2>/dev/null; then
+    tmux kill-session -t "$session_name"
+    echo "Killed tmux session: $session_name"
+fi

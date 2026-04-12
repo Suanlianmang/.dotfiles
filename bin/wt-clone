@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -e
+
+if [[ -z "$1" ]]; then
+  echo "Usage: wt-clone <url> [dir]"
+  exit 1
+fi
+
+url="$1"
+dir="${2:-$(basename "$url" .git).git}"
+
+git clone --bare "$url" "$dir"
+
+# Detect the real default branch from the bare clone.
+# Try symbolic-ref first (set by most hosts), then interrogate the remote,
+# then fall back to "main" as a last resort.
+default_branch=$(git -C "$dir" symbolic-ref --short HEAD 2>/dev/null) \
+  || default_branch=$(git -C "$dir" remote show origin 2>/dev/null | sed -n 's/.*HEAD branch: //p') \
+  || default_branch="main"
+
+cd "$dir" || { echo "Error: cannot cd to $dir" >&2; exit 1; }
+wt-new "$default_branch"

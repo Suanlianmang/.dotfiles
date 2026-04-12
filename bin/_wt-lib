@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# _wt-lib — sourced by wt-* scripts; not executed directly.
+# Provides shared helpers: find_bare_root and tmux_attach.
+
+# Find the bare repo root by walking up from cwd.
+# A bare repo contains HEAD, objects/, refs/ directly (no .git subdir).
+find_bare_root() {
+    local dir
+    dir=$(pwd)
+
+    while [[ "$dir" != "/" ]]; do
+        if [[ -f "$dir/HEAD" && -d "$dir/objects" && -d "$dir/refs" && ! -f "$dir/../.git" ]]; then
+            # Confirm git agrees this is a bare repo
+            if git -C "$dir" rev-parse --is-bare-repository 2>/dev/null | grep -q "^true$"; then
+                echo "$dir"
+                return 0
+            fi
+        fi
+        dir=$(dirname "$dir")
+    done
+
+    return 1
+}
+
+# Open a tmux session rooted at the given path.
+# If already inside tmux, switch to or create the session.
+# If tmux is not running at all, create and attach a new session.
+tmux_attach() {
+    local path="$1"
+    local branch
+    local repo
+    local session_name
+    branch=$(basename "$path")
+    repo=$(basename "$(dirname "$path")" .git)
+    session_name=$(echo "${repo}-${branch}" | tr . _)
+    local tmux_running
+    tmux_running=$(pgrep -x tmux)
+
+    if [[ -z $TMUX ]] && [[ -z $tmux_running ]]; then
+        tmux new-session -s "$session_name" -c "$path"
+        return 0
+    fi
+
+    if ! tmux has-session -t="$session_name" 2>/dev/null; then
+        tmux new-session -ds "$session_name" -c "$path"
+    fi
+
+    if ! tmux switch-client -t "$session_name" 2>/dev/null; then
+        tmux attach-session -t "$session_name"
+    fi
+}

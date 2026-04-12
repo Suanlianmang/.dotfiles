@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+
+cat <<'EOF'
+┌─────────────────────────────────────────────────────────────────┐
+│                        BIN REFERENCE                            │
+└─────────────────────────────────────────────────────────────────┘
+
+AWS
+  aws_mfa <token>       Get temporary AWS session via MFA, export creds
+
+TMUX
+  deck                  Attach/create persistent monitoring tmux session
+  tmux-open [dir]       Open tmux session for a project dir (fzf pick)
+  tmux-list             List tmux sessions, fzf pick to attach
+  tmux-help             Print tmux key-binding reference card
+
+EDITOR
+  vim-open [file]       Open file in Neovim (fzf pick if no arg)
+
+WORKTREE  (bare repo only — run from inside worktree or bare root)
+  wt-clone <url> [dir]  Clone bare repo + create main worktree
+  wt-new <branch>       Create new worktree + open tmux session
+  wt-open               fzf pick worktree → open/attach tmux session
+  wt-list               List all worktrees with branch + SHA
+  wt-rm                 fzf pick worktree → remove + prune
+
+MISC
+  focus                 Lightweight TUI task manager (SQLite backed)
+  term-help             Terminal command reference (fzf, rg, fd, gh, jq...)
+  bin-help              This reference
+
+EOF
