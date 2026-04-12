@@ -32,6 +32,7 @@ Always delegate coding-related work to the appropriate specialist agent. Do not 
 | Writing tests | **test-writer** |
 | Something is broken, find why | **debugger** |
 | READMEs, API docs, inline doc comments | **docs-writer** |
+| Understand unfamiliar / open source codebase | **code-guide** |
 
 If a task spans multiple agents (e.g. plan then implement), chain them in order: strategist → planner → code-writer → reviewer → test-writer.
 
