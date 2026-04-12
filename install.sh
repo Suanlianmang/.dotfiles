@@ -53,5 +53,18 @@ stow . --target="$HOME" --restow
 echo "==> tmux plugins"
 "$HOME/.tmux/plugins/tpm/bin/install_plugins"
 
+# ── claude code ───────────────────────────────────────────────────────────────
+echo "==> claude"
+if ! command -v claude >/dev/null 2>&1; then
+  curl -fsSL https://claude.ai/install.sh | bash
+fi
+
+# ── claude plugins ────────────────────────────────────────────────────────────
+echo "==> claude plugins"
+if ! claude plugin list 2>/dev/null | grep -q caveman; then
+  claude plugin marketplace add JuliusBrussee/caveman
+  claude plugin install caveman@caveman
+fi
+
 echo ""
 echo "Done. Open a new shell or run: source ~/.zshrc"
