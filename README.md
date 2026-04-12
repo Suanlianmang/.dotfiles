@@ -20,6 +20,7 @@ and Claude Code.
 | `.config/ghostty/` | Ghostty terminal config and background image |
 | `.config/ncspot/` | ncspot (terminal Spotify client) config |
 | `.claude/` | Claude Code global agent definitions, coding principles, and `CLAUDE.md` routing rules |
+| `refs/` | Language reference docs (debugging, tools) — not symlinked, read directly |
 | `bin/` | Personal scripts on `$PATH` (see below) |
 | `Brewfile` | All Homebrew formulae and casks |
 | `install.sh` | Bootstrap script for a new machine |
@@ -28,14 +29,20 @@ and Claude Code.
 
 | Script | What it does |
 |---|---|
-| `aws_mfa <token>` | Gets a temporary AWS session token using MFA and exports credentials |
-| `deck` | Attaches to (or creates) a persistent tmux monitoring session |
+| `aws_mfa <token>` | Gets temporary AWS session token via MFA, exports credentials |
+| `deck` | Attaches to (or creates) persistent tmux monitoring session |
 | `focus` | Lightweight TUI task manager backed by SQLite |
-| `tmux-open [dir]` | Opens a tmux session for a project directory, fuzzy-picked with fzf |
-| `tmux-list` | Lists running tmux sessions, fuzzy-pick to attach |
-| `tmux-help` | Prints a tmux key-binding reference card |
-| `vim-open [file]` | Opens a file in Neovim, fuzzy-picked with fzf |
-| `py-move-env <branch>` | Copies `.env` and recreates a Python venv for a new branch |
+| `tmux-open [dir]` | Opens tmux session for project dir, fuzzy-picked with fzf |
+| `tmux-list` | Lists tmux sessions, fuzzy-pick to attach |
+| `tmux-help` | Prints tmux key-binding reference card |
+| `vim-open [file]` | Opens file in Neovim, fuzzy-picked with fzf |
+| `bin-help` | Prints all bin script reference |
+| `term-help` | Prints terminal command reference (fzf, rg, fd, gh, jq...) |
+| `wt-clone <url> [dir]` | Clone bare repo + create main worktree |
+| `wt-new <branch>` | Create new worktree + open tmux session |
+| `wt-open` | fzf pick worktree → open/attach tmux session |
+| `wt-list` | List all worktrees with branch + SHA |
+| `wt-rm` | fzf pick worktree → remove + prune |
 
 ---
 
