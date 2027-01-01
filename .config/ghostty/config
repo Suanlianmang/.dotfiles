@@ -3,8 +3,8 @@ theme = Catppuccin Mocha
 font-family = JetBrainsMono Nerd Font
 font-size = 13
 
-background-image = ~/.config/ghostty/the_bg.jpg
-background-image-opacity = 0.10
+background-image = ~/.config/ghostty/bg_dark.png
+background-image-opacity = 0.20
 background-image-fit = cover
 background-image-position = center
 
