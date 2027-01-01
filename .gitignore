@@ -1,5 +1,4 @@
-# Plugin / package lock files — machine-specific, let tools resolve fresh
-.config/nvim/lazy-lock.json
+# Neovim generated files
 .config/nvim/plugin/
 .config/nvim/.luarc.json
 
