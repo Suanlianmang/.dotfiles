@@ -50,8 +50,9 @@ cd "$DOTFILES"
 # Back up any real files that stow would conflict with
 for f in .p10k.zsh .gitconfig-waltr .zshrc; do
   if [ -f "$HOME/$f" ] && [ ! -L "$HOME/$f" ]; then
-    echo "  backing up ~/$f -> ~/$f.bak"
-    mv "$HOME/$f" "$HOME/$f.bak"
+    bak="$f.bak.$(date +%Y%m%d-%H%M%S)" # timestamped, so an older backup is never overwritten
+    echo "  backing up ~/$f -> ~/$bak"
+    mv "$HOME/$f" "$HOME/$bak"
   fi
 done
 

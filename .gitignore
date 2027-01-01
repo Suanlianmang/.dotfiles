@@ -1,6 +1,5 @@
 # Neovim generated files
 .config/nvim/plugin/
-.config/nvim/.luarc.json
 
 # OS
 .DS_Store

@@ -4,7 +4,6 @@ brew "stow"
 brew "neovim"
 brew "tmux"
 brew "fzf"
-brew "zsh-autosuggestions"
 brew "zsh-syntax-highlighting"
 
 # Search & navigation

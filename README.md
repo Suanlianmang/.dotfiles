@@ -10,7 +10,7 @@ and Claude Code.
 
 | Path | What it does |
 |---|---|
-| `.zshrc` / `.zsh_profile` | Zsh config — oh-my-zsh, Powerlevel10k, fzf, autosuggestions, syntax highlighting |
+| `.zshrc` / `.zsh_profile` | Zsh config — oh-my-zsh, Powerlevel10k, fzf, syntax highlighting |
 | `.p10k.zsh` | Powerlevel10k prompt config |
 | `.tmux.conf` | Tmux config with TPM plugin manager, prefix set to `C-Space` |
 | `.gitconfig` | Git aliases, delta pager, per-directory identity switching (personal / Waltr) |
