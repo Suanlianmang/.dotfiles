@@ -6,17 +6,29 @@ if [[ -z $1 ]]; then
     exit 1
 fi
 
-# AWS_MFA_SERIAL must be set in your environment.
-# Format: arn:aws:iam::<account-id>:mfa/<iam-username>
-MFA_SERIAL="${AWS_MFA_SERIAL:?Error: set AWS_MFA_SERIAL env var (arn:aws:iam::<account>:mfa/<username>)}"
+# Read MFA serial from ~/.aws/credentials [default] profile
+MFA_SERIAL=$(env -u AWS_PROFILE -u AWS_DEFAULT_PROFILE \
+    aws configure get aws_mfa_serial --profile default 2>/dev/null)
 
-if ! creds=$(aws sts get-session-token \
+if [[ -z "$MFA_SERIAL" ]]; then
+    echo "Error: aws_mfa_serial not found in [default] profile (~/.aws/credentials)" >&2
+    exit 1
+fi
+
+# Unset any env overrides so default profile credentials are always used for MFA
+if ! creds=$(env \
+    -u AWS_PROFILE \
+    -u AWS_DEFAULT_PROFILE \
+    -u AWS_ACCESS_KEY_ID \
+    -u AWS_SECRET_ACCESS_KEY \
+    -u AWS_SESSION_TOKEN \
+    aws sts get-session-token \
     --profile default \
     --serial-number "$MFA_SERIAL" \
     --token-code "$1" \
     --output text \
     --query "Credentials.[AccessKeyId,SecretAccessKey,SessionToken,Expiration]"); then
-    echo "Failed to get session token"
+    echo "Failed to get session token" >&2
     exit 1
 fi
 
