@@ -1,6 +1,5 @@
 
 
-export PATH="$HOME/bin/.local:$PATH"
 export PATH="$HOME/go/bin:$PATH"
 
 if [[ -n "$SSH_CONNECTION" ]]; then
@@ -27,6 +26,9 @@ dj-mg(){
 }
 
 
+# Servers and other private settings, kept out of this repo
+[[ -f ~/.zsh_private ]] && source ~/.zsh_private
+
 alias gd-w="cd ~/Public/Waltr/"
 alias aws_profile="export AWS_PROFILE=ZeSession"
 alias v="nvim"
@@ -45,4 +47,7 @@ export XDG_CONFIG_HOME="$HOME/.config"
 
 
 command -v nvim >/dev/null && alias vim="nvim" vimdiff="nvim -d" # use neovim for vim if prsent
+
+alias claude-nt='CLAUDE_CONFIG_DIR=~/.claude-nt claude'
+alias claude-wk='CLAUDE_CONFIG_DIR=~/.claude-wk claude --model fable'
 

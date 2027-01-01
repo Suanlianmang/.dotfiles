@@ -4,20 +4,24 @@
 
 set -e
 
-declare -A SERVERS=(
-)
+# SERVERS (name -> ssh args) is defined in ~/.zsh_private, outside this repo.
+if [[ ! -f ~/.zsh_private ]]; then
+  echo "Missing ~/.zsh_private (defines SERVERS)" >&2
+  exit 1
+fi
+source ~/.zsh_private
 
 if [[ -n "$1" ]]; then
   # Single target
   if [[ -z "${SERVERS[$1]}" ]]; then
     echo "Unknown server: $1" >&2
-    echo "Available: ${!SERVERS[*]}" >&2
+    echo "Available: ${(k)SERVERS}" >&2
     exit 1
   fi
   targets=("$1")
 else
   # All servers
-  targets=("${!SERVERS[@]}")
+  targets=("${(@k)SERVERS}")
 fi
 
 for name in "${targets[@]}"; do
