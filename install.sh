@@ -6,8 +6,16 @@ DOTFILES="$HOME/.dotfiles"
 
 # ── Homebrew ──────────────────────────────────────────────────────────────────
 echo "==> Homebrew"
+# brew can be installed yet missing from PATH, as it is right after its installer.
+brew_shellenv() {
+  for b in /opt/homebrew/bin/brew /usr/local/bin/brew; do
+    if [ -x "$b" ]; then eval "$("$b" shellenv)"; return; fi
+  done
+}
+command -v brew >/dev/null 2>&1 || brew_shellenv
 if ! command -v brew >/dev/null 2>&1; then
   /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+  brew_shellenv
 fi
 brew bundle --file="$DOTFILES/Brewfile"
 
@@ -55,6 +63,8 @@ echo "==> tmux plugins"
 
 # ── claude code ───────────────────────────────────────────────────────────────
 echo "==> claude"
+# The claude installer puts the binary here, which a fresh shell lacks on PATH.
+PATH="$PATH:$HOME/.local/bin"
 if ! command -v claude >/dev/null 2>&1; then
   curl -fsSL https://claude.ai/install.sh | bash
 fi

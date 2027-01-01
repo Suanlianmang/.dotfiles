@@ -36,6 +36,9 @@ brew "goose"
 brew "sqlc"
 brew "postgresql@18"
 
+# Builds Neovim treesitter parsers (nvim-treesitter asks for this one, not the npm package)
+brew "tree-sitter-cli"
+
 # Formatters used by Neovim (.config/nvim/lua/plugins/format.lua)
 brew "goimports"
 brew "gofumpt"
