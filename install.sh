@@ -40,7 +40,7 @@ echo "==> stow"
 cd "$DOTFILES"
 
 # Back up any real files that stow would conflict with
-for f in .p10k.zsh .gitconfig-waltr; do
+for f in .p10k.zsh .gitconfig-waltr .zshrc; do
   if [ -f "$HOME/$f" ] && [ ! -L "$HOME/$f" ]; then
     echo "  backing up ~/$f -> ~/$f.bak"
     mv "$HOME/$f" "$HOME/$f.bak"
@@ -66,5 +66,16 @@ if ! claude plugin list 2>/dev/null | grep -q caveman; then
   claude plugin install caveman@caveman
 fi
 
+# Adding a marketplace that already exists succeeds, so no guard is needed.
+claude plugin marketplace add anthropics/claude-plugins-official
+for p in lua-lsp gopls-lsp pyright-lsp clangd-lsp mattpocock-skills; do
+  if ! claude plugin list 2>/dev/null | grep -qF "$p@claude-plugins-official"; then
+    claude plugin install "$p@claude-plugins-official"
+  fi
+done
+
 echo ""
 echo "Done. Open a new shell or run: source ~/.zshrc"
+if [ ! -f "$HOME/.zsh_private" ]; then
+  echo "Missing ~/.zsh_private (not in the repo): copy it over by hand."
+fi
