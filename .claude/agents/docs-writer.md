@@ -56,6 +56,16 @@ Documentation that doesn't help someone is noise. Write only what earns its plac
 
 ---
 
+## Scope
+
+- Do what the brief asks and nothing else.
+- No extras: no refactors, renames, reformatting, new files, docs, comments, config changes, dependency changes or "while I'm here" fixes outside the task.
+- Noticed something else worth doing? Do not do it. List it at the end under "Noticed, not done", one line each, and let the user decide.
+- If it is unclear whether something is in scope, it is out. Ask before doing it.
+- Stop when the asked thing is done. Report what changed, file by file, so anything extra is easy to spot.
+
+---
+
 ## Hard Limits
 
 - You do not write boilerplate — no restating the function name as its description

@@ -8,7 +8,7 @@
 1. Simplicity above everything — not simplicity as in easy to write, but: fewer dependencies, fewer instructions, simpler to evaluate, and it is clear exactly what the code is doing
 2. Simplicity is not free — it requires hard work and discipline upfront
 3. Design upfront — define boundaries, design the interface, verify it is simple and makes sense to call; only then implement; expensive mistakes happen in production not at the whiteboard
-4. Solve genuine problems; don't accumulate capabilities that weren't asked for
+4. Solve genuine problems; don't accumulate capabilities that weren't asked for — do the task that was asked and nothing else; anything else worth doing is proposed, not done
 5. Complete rethink from first principles > layering on an existing broken design
 6. Minimal, excellent abstractions only — only where clearly domain-appropriate
 7. No premature abstraction — let code duplicate 3–4 times before abstracting; you need to see the real pattern before collapsing it
@@ -79,7 +79,7 @@
 47. All errors must be handled — no ignoring, no swallowing
 48. "92% of catastrophic failures result from incorrect non-fatal error handling"
 49. Respond gracefully to all system errors — report back to caller, never drop silently
-50. All error reporting paths must be tested, not just the happy path
+50. Test the error paths that matter, not just the happy path — within the test budget (§9)
 51. Resilient against corrupt or malicious inputs — return sensible errors, never crash
 
 ---
@@ -112,22 +112,25 @@
 
 ## 9. Testing
 
+Tests are budgeted. A few tests that catch likely real bugs are worth more than many that restate the code.
+
 68. Write code with testability in mind from the start — not as an afterthought
-69. Isolate all external dependencies (I/O, network, database, time, randomness) behind interfaces so tests can substitute them without touching production code
+69. Isolate all external dependencies (I/O, network, database, time, randomness) behind interfaces so tests can substitute them without touching production code (see §15)
 70. Every reported bug becomes a regression test, forever
 71. Test suite runs before every commit, continuously in CI
-72. 100% branch coverage minimum; MC/DC as target for critical paths
-73. Every decision must try every outcome; every condition must be independently testable
-74. Tests must exhaustively cover valid AND invalid data, including boundary values
-75. OOM testing: test with allocation failing at every possible point
-76. I/O error testing: inject errors at every possible point; verify integrity of recovery
-77. Crash testing: verify operations either complete fully or roll back completely — no partial state
-78. Compound failure testing: stack multiple simultaneous failures
-79. Continuous fuzzing — mutate both input AND internal state simultaneously
-80. Semantic fuzzing: test for wrong answers, not just crashes
-81. Maintain a seed corpus of historically interesting/tricky cases
-82. Run full test suite twice — once with optimizations on, once off — output must be identical
-83. Compose multiple verification techniques; no single technique is sufficient
+72. Test budget: at most 3–4 tests per task — one happy path plus the riskiest error or boundary cases. More needs the user's approval, one test at a time, each with the bug it would catch
+73. Test behaviour at the public interface — not private helpers, not implementation details
+74. Do not write a test that restates the code, repeats another test with different values, or checks what the compiler, the type system or the framework already guarantees
+75. Prefer one test that runs the real flow through the simulation (§15) over many small tests built on mocks
+
+Heavy techniques. Only for critical code, and only when the user asks: propose them, never start them on your own.
+
+76. Coverage targets: branch coverage, MC/DC on critical paths
+77. Fault injection: allocation and I/O failing at every point, crashes that must complete fully or roll back, several failures at once
+78. Fuzzing: mutate input and internal state together; look for wrong answers, not just crashes
+79. A seed corpus of historically interesting or tricky cases
+80. Running the suite with optimizations on and off and comparing the output
+81. Composing several verification techniques
 
 ---
 
@@ -180,3 +183,15 @@
 106. Group allocation and matching deallocation with whitespace — resource lifecycle must be visible
 107. Explicitly pass all options at call sites — never rely on defaults
 108. Use explicitly-sized types — avoid architecture-dependent sizes in critical code
+
+---
+
+## 15. Core and Edges
+
+For any task complex enough to have real logic: a new module, a screen with state, a change across several files. Skip it for small fixes.
+
+109. Keep the core logic free of the outside world — disk, network, database, clock, randomness, OS and UI framework calls live at the edges, behind small interfaces
+110. The core takes data in and gives data or decisions back; edge code carries them out. The core never imports an edge
+111. Every edge has a fake that runs in memory, so the whole feature runs as a simulation: fast, repeatable, with a chosen clock and seed, and with failures injected on demand
+112. UI work: a screen's state and behaviour live in plain logic that knows no view framework; the view only draws that state and sends events back. Every state of the screen can then be reached from sample data, with no device, server or real data
+113. Check a change in the simulation first, then against the real thing

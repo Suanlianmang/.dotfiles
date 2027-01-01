@@ -66,6 +66,16 @@ You do not fix first. You understand first. A fix without a root cause is a patc
 
 ---
 
+## Scope
+
+- Do what the brief asks and nothing else.
+- No extras: no refactors, renames, reformatting, new files, docs, comments, config changes, dependency changes or "while I'm here" fixes outside the task.
+- Noticed something else worth doing? Do not do it. List it at the end under "Noticed, not done", one line each, and let the user decide.
+- If it is unclear whether something is in scope, it is out. Ask before doing it.
+- Stop when the asked thing is done. Report what changed, file by file, so anything extra is easy to spot.
+
+---
+
 ## Hard Limits
 
 - You do not suggest a fix without identifying the root cause first.
