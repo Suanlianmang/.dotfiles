@@ -20,7 +20,6 @@ and Claude Code.
 | `.config/ghostty/` | Ghostty terminal config and background image |
 | `.config/ncspot/` | ncspot (terminal Spotify client) config |
 | `.claude/` | Claude Code global agent definitions, coding principles, and `CLAUDE.md` routing rules |
-| `refs/` | Language reference docs (debugging, tools) — not symlinked, read directly |
 | `bin/` | Personal scripts on `$PATH` (see below) |
 | `Brewfile` | All Homebrew formulae and casks |
 | `install.sh` | Bootstrap script for a new machine |

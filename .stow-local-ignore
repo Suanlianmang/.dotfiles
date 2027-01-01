@@ -3,4 +3,4 @@
 ^install\.sh$
 ^\.gitignore$
 ^\.git$
-^refs$
+^\.DS_Store$
